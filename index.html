@@ -129,15 +129,16 @@ import { mergeVertices }   from 'three/addons/utils/BufferGeometryUtils.js';
 const MODEL_URL = 'model.glb';
 
 // ─── look settings (same as the SKYN viewer) ─────────────────────────────
-const TONE_EXPOSURE = 1.15;
+const TONE_EXPOSURE = 0.85;
 const CAM_FOV       = 45;
 const LIGHTS = {
-  hemi: { sky: 0xffffff, ground: 0xd7d2c8, intensity: 0.6 },
-  key:  { intensity: 2.2, pos: [ 4, 6,  5] },
-  fill: { intensity: 0.8, pos: [-5, 3,  4] },
-  rim:  { intensity: 0.5, pos: [ 0, 2, -6] },
+  hemi: { sky: 0xffffff, ground: 0xd7d2c8, intensity: 0.4 },
+  key:  { intensity: 1.5, pos: [ 4, 6,  5] },
+  fill: { intensity: 0.5, pos: [-5, 3,  4] },
+  rim:  { intensity: 0.4, pos: [ 0, 2, -6] },
 };
-const SHADOW_OPACITY = 0.8;
+const SHADOW_OPACITY = 0.55;
+const SHADOW_DROP = 0.08;   // how far below the model the shadow sits (fraction of model size)
 const WIRE_SURFACE = { color: 0xb5b5b5, roughness: 0.85, metalness: 0 };
 const WIRE_LINE    = 0x222222;
 const CLAY_SURFACE = { color: 0xd9d9d9, roughness: 1, metalness: 0 };
@@ -168,6 +169,7 @@ controls.enableDamping = true;
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.75;
 
 scene.add(new THREE.HemisphereLight(LIGHTS.hemi.sky, LIGHTS.hemi.ground, LIGHTS.hemi.intensity));
 for (const k of ['key', 'fill', 'rim']) {
@@ -224,7 +226,7 @@ function frame(obj) {
   controls.update();
 
   shadowMesh.scale.setScalar(span * 0.55);
-  shadowMesh.position.y = 0.001;
+  shadowMesh.position.y = -span * SHADOW_DROP;
 }
 
 function showStats(obj) {
