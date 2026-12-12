@@ -91,12 +91,6 @@
   <button data-mode="roughness-map" aria-pressed="false">Roughness Map</button>
   <div class="sep"></div>
   <button id="resetBtn">Reset view</button>
-  <div class="sep"></div>
-  <span style="font-size:.72rem;color:#6f6a78;white-space:nowrap">
-    edges <input type="number" id="angleInput" value="0" min="0" max="90" step="1"
-           style="width:3.2rem;font:inherit;font-size:.72rem;padding:.2rem .3rem;
-                  border:1px solid rgba(0,0,0,.12);border-radius:6px">&deg;
-  </span>
 </div>
 
 <div class="panel" id="stats">
@@ -147,7 +141,6 @@ const SHADOW_OPACITY = 0.8;
 const WIRE_SURFACE = { color: 0xb5b5b5, roughness: 0.85, metalness: 0 };
 const WIRE_LINE    = 0x222222;
 const CLAY_SURFACE = { color: 0xd9d9d9, roughness: 1, metalness: 0 };
-let EDGE_ANGLE = 0;   // 0 = every edge; >0 = only edges sharper than this angle
 
 const stage = document.getElementById('stage');
 const msgEl = document.getElementById('msg');
@@ -339,9 +332,7 @@ function addWireOverlay(mesh) {
   if (mesh.children.some((c) => c.userData.isWireframeOverlay)) return;
   let welded = mesh.geometry, temp = false;
   try { welded = mergeVertices(mesh.geometry); temp = welded !== mesh.geometry; } catch {}
-  const geo = EDGE_ANGLE > 0
-    ? new THREE.EdgesGeometry(welded, EDGE_ANGLE)
-    : new THREE.WireframeGeometry(welded);
+  const geo = new THREE.WireframeGeometry(welded);
   if (temp) welded.dispose();
   const seg = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: WIRE_LINE }));
   seg.userData.isWireframeOverlay = true;
@@ -372,15 +363,6 @@ function hasNormalMap(root) {
 document.querySelectorAll('[data-mode]').forEach((b) =>
   b.addEventListener('click', () => applyMode(b.dataset.mode)));
 document.getElementById('resetBtn').addEventListener('click', () => { if (current) frame(current); });
-angleInput.addEventListener('change', (e) => {
-  EDGE_ANGLE = Math.max(0, Math.min(90, Number(e.target.value) || 0));
-  e.target.value = EDGE_ANGLE;
-  if (mode === 'wireframe' && current) {
-    removeWireOverlay(current);
-    current.traverse((o) => { if (o.isMesh) addWireOverlay(o); });
-    say(EDGE_ANGLE === 0 ? 'Showing every edge.' : `Showing edges where faces meet above ${EDGE_ANGLE}°.`);
-  }
-});
 
 // ─── resize + render loop ────────────────────────────────────────────────
 function resize() {

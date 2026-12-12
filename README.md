@@ -2,13 +2,12 @@
 
 An interactive 3D viewer for the SKYN hoodie model. Open the link and the model loads straight away; there's nothing to upload.
 
-**Live viewer:** `https://<your-username>.github.io/<repo-name>/`
+**Live viewer:** https://manstar15.github.io/skyn_viewer/
 
 ## What you can do
 - **Drag** to rotate, **scroll / pinch** to zoom, **right-drag / two-finger drag** to pan
 - Switch between **Shaded**, **Wireframe**, **Normal Map** and **Roughness Map**
 - **Reset view** to frame the model again
-- **edges °**: in Wireframe, `0` shows every edge; a higher number only shows sharper edges
 
 ## Files
 | File | What it is |
