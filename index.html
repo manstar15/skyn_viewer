@@ -223,10 +223,35 @@ function frame(obj) {
   camera.far  = span * 100;
   camera.updateProjectionMatrix();
   controls.target.set(0, size.y / 2, 0);
+  // Keep the camera outside the garment: no zooming through it and no
+  // looking up into it from underneath (that shows the inside of the shell).
+  controls.minDistance = span * 0.45;
+  controls.maxDistance = span * 4;
+  controls.maxPolarAngle = Math.PI * 0.55;
   controls.update();
 
   shadowMesh.scale.setScalar(span * 0.55);
   shadowMesh.position.y = -span * SHADOW_DROP;
+}
+
+// A few triangles are wound backwards relative to their normals. With a
+// double-sided material three.js shades those as back faces (dark patches),
+// so turn them the right way round.
+function fixFlippedTriangles(g) {
+  const idx = g.index, pos = g.attributes.position, nor = g.attributes.normal;
+  if (!idx || !nor) return;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const n = new THREE.Vector3(), t = new THREE.Vector3();
+  for (let i = 0; i < idx.count; i += 3) {
+    const ia = idx.getX(i), ib = idx.getX(i + 1), ic = idx.getX(i + 2);
+    a.fromBufferAttribute(pos, ia); b.fromBufferAttribute(pos, ib); c.fromBufferAttribute(pos, ic);
+    n.subVectors(b, a).cross(t.subVectors(c, a));
+    t.fromBufferAttribute(nor, ia)
+      .add(c.fromBufferAttribute(nor, ib))
+      .add(b.fromBufferAttribute(nor, ic));
+    if (n.dot(t) < 0) { idx.setX(i + 1, ic); idx.setX(i + 2, ib); }
+  }
+  idx.needsUpdate = true;
 }
 
 function showStats(obj) {
@@ -257,7 +282,16 @@ loader.load(
   MODEL_URL,
   (gltf) => {
     current = gltf.scene;
-    current.traverse((o) => { if (o.isMesh && o.material) originalMaterials.set(o, o.material); });
+    current.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      fixFlippedTriangles(o.geometry);
+      // The baked AO map has dark specks (e.g. on the drawstring). Blender
+      // ignores AO on import, so dropping it here makes the viewer match.
+      for (const m of [].concat(o.material)) {
+        if (m.aoMap) { m.aoMap = null; m.needsUpdate = true; }
+      }
+      originalMaterials.set(o, o.material);
+    });
     scene.add(current);
     frame(current);
     showStats(current);
